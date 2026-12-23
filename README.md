@@ -1,134 +1,189 @@
-# MUBIN BRO — Vulnerability Finder
+# 🛡️ MUBIN BRO — Vulnerability Finder
 
-**Dev by MUBIN BRO** · v1.0 · Python 3 standard library only (no pip installs)
+> **Premium lightweight web security posture scanner**
+> Dev by **MUBIN BRO**
 
-A fast, easy-to-use, non-destructive web security posture scanner with a premium
-terminal banner and a premium HTML report.
+A fast, dependency-free Python 3 scanner that reviews the security posture of a web target — headers, cookies, TLS, forms, exposed files, CORS and (in deep mode) safe active probes for injection, open redirects and login rate limiting.
 
-```
- __  __ _   _ ____ ___ _   _   ____  ____   ___
-|  \/  | | | | __ )_ _| \ | | | __ )|  _ \ / _ \                                        | |\/| | | | |  _ \| ||  \| | |  _ \| |_) | | | |
-| |  | | |_| | |_) | || |\  | | |_) |  _ <| |_| |                                       |_|  |_|\___/|____/___|_| \_| |____/|_| \_\\___/
-        V U L N E R A B I L I T Y   F I N D E R
+> ⚠️ **Authorized testing only.** All checks are non-destructive: nothing is deleted or modified, no passwords are changed, no files are uploaded, and no brute-forcing is performed.
+
+---
+
+## ✨ Features
+
+| Category | What it checks |
+|---|---|
+| **Security Headers** | CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy |
+| **Information Disclosure** | `Server`, `X-Powered-By`, `X-AspNet-Version`, `X-Generator`, HTML comment secrets |
+| **Cookies & Sessions** | `Secure`, `HttpOnly`, `SameSite` flags |
+| **Transport Security** | TLS version, cipher strength, certificate validity & expiry, plain HTTP detection |
+| **Content Security** | Mixed content (HTTP resources on HTTPS pages) |
+| **Authentication** | Login form method, anti-CSRF token presence, insecure action URL, rate limiting |
+| **Sensitive Files** | `.git`, `.env`, `.svn`, `.DS_Store`, backups, SQL dumps, `phpinfo()`, Adminer, `composer.json` |
+| **Configuration** | Directory listing, `robots.txt` leaks, `security.txt` |
+| **CORS** | Origin reflection, wildcard + credentials, `null` origin |
+| **Injection (deep)** | SQL error signatures, reflected XSS probes, server errors on quote input |
+| **Redirects (deep)** | Open redirect via common parameter names |
+
+**Output:** colored terminal report + premium **HTML report** + machine-readable **JSON report**.
+
+---
+
+## 📦 Requirements
+
+- Python **3.8+**
+- Standard library only — **no pip installs needed**
+
+---
+
+## 🚀 Installation
+
+```bash
+git clone https://github.com/mubin-bro/Vulnerable-finder.git
+cd Vulnerable-finder
+chmod +x run.sh
 ```
 
 ---
 
-## Quick start                                                                          
-```bash
-cd /root/mubin-vulnfinder
+## 🧭 Usage
 
-# 1) Easiest way: interactive menu with banner
-python3 mubin_vulnfinder.py
-                                                                                        # or use the launcher
+### Interactive menu (easiest)
+
+```bash
 ./run.sh
+# or
+python3 mubin_vulnfinder.py
 ```
 
-Menu options:
-
-| Option | What it does |                                                               |--------|--------------|
-| 1 | Quick Scan — passive posture review |
-| 2 | Deep Scan — Quick + safe active probes |
-| 3 | Quick Scan + save premium HTML report |
-| 4 | Deep Scan + save premium HTML report |
-| 5 | Exit |
-                                                                                        ## One-line CLI usage
+### CLI — quick scan
 
 ```bash
-# Quick scan (passive)
-./run.sh -u https://example.com
-                                                                                        # Deep scan + saved reports (HTML + JSON)
-./run.sh -u https://example.com -m deep -r
+python3 mubin_vulnfinder.py -u https://example.com --yes
+```
 
-# With explicit authorization confirmation (required for non-interactive runs)
-./run.sh -u https://example.com -m deep -r --yes
+### CLI — deep scan with reports
 
-# Force colors even outside a TTY / CI logs                                             ./run.sh -u https://example.com --color --yes                                           ```
-                                                                                        ### Options
+```bash
+python3 mubin_vulnfinder.py -u https://example.com -m deep -r --yes
+```
 
-| Flag | Meaning |
-|------|---------|
-| `-u, --url` | Target URL (`https://` is added automatically if missing) |
-| `-m, --mode` | `quick` (default) or `deep` |
-| `-r, --report` | Save premium HTML report + JSON report into `./reports/` |           | `--yes` | Confirm written authorization (needed for non-interactive runs) |
-| `--timeout` | HTTP timeout in seconds (default 12) |
+### CLI — force interactive menu
+
+```bash
+python3 mubin_vulnfinder.py --menu
+```
+
+---
+
+## ⚙️ Options
+
+| Flag | Description |
+|---|---|
+| `-u`, `--url` | Target URL to scan |
+| `-m`, `--mode` | `quick` (default, passive) or `deep` (quick + safe active probes) |
+| `-r`, `--report` | Save HTML + JSON reports to `./reports/` |
+| `--yes` | Confirm you have written authorization (required for non-interactive runs) |
+| `--timeout` | HTTP timeout in seconds (default `12`) |
 | `--menu` | Always open the interactive menu |
-| `--no-color` | Disable ANSI colors |
-| `--color` | Force ANSI colors |
-| `--outdir` | Custom directory for reports |
-| `--version` | Print version |                                                         
----
-
-## What it checks
-
-### Quick Scan (passive, low-impact HTTP requests)
-                                                                                        - Missing security headers: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`
-- Server / stack version disclosure (`Server`, `X-Powered-By`, etc.)
-- Cookie protections: `Secure`, `HttpOnly`, `SameSite`
-- TLS / transport review: HTTPS usage, certificate validity & expiry, protocol version, cipher strength
-- Mixed content on HTTPS pages
-- HTML forms: login credential transport, anti-CSRF token presence
-- Sensitive files: exposed `.git`, `.env`, backup archives, database dumps, `.svn`, `.DS_Store`, `phpinfo.php`, Adminer, dependency manifests
-- Directory listing / auto-index
-- `robots.txt` hints and `security.txt` presence
-- CORS policy (Origin reflection, wildcard, null origin, credentials)
-
-### Deep Scan (adds bounded, safe active checks)
-
-- SQL error probes on query parameters (single quote canary) — changes only the test value, reads only the response
-- Unencoded reflection / XSS risk probe (`<mbx9>` canary)
-- Login form probes: SQL error signature check, server-error-on-quote check
-- Light rate-limit observation: **6** rapid invalid logins, no dictionary or brute force
-- Open redirect probe on parameters named like `next`, `url`, `redirect`, `return`, etc.
-
-**Safety design**
-
-- No `DELETE`, `PUT`, `PATCH` requests
-- No file uploads, no password changes, no data deletion
-- Non-login POST forms are **not** submitted
-- Active checks are strictly bounded (small request counts, no exploitation, no data extraction)
-- Requires explicit authorization confirmation
+| `--no-color` | Disable colored output |
+| `--color` | Force colored output even when not a TTY |
+| `--outdir` | Directory for saved reports (default `./reports`) |
+| `--version` | Show version |
+| `-h`, `--help` | Show help |
 
 ---
 
-## Output
-
-- **Terminal:** colored banner, live progress, summary counters, detailed findings with category, URL, evidence and recommended fix.
-- **HTML report (`reports/mubin_report_<host>_<timestamp>.html`):** self-contained premium dark UI, gradient brand header, severity stat cards, finding cards with badges, evidence and fix sections. No external assets — open it in any browser.
-- **JSON report (`reports/mubin_report_<host>_<timestamp>.json`):** machine-readable findings for automation or tickets.
-
-Findings are ranked using four labels: `HIGH`, `MEDIUM`, `LOW`, `INFO`.
-
----
-
-## Project files
+## 🖥️ Interactive Menu
 
 ```
-mubin-vulnfinder/
-├── mubin_vulnfinder.py   # main scanner (single file, stdlib only)
-├── run.sh                # convenience launcher
-├── README.md
-└── reports/              # generated HTML + JSON reports
+1  Quick Scan                     Passive posture review
+2  Deep Scan                      Quick + safe active probes
+3  Quick Scan + HTML Report       Save premium report
+4  Deep Scan + HTML Report        Save premium report
+5  Exit
 ```
 
-## Requirements
-
-- Python 3.8+ (tested on Python 3.14)
-- No third-party packages
-
-## Customize
-
-- Add sensitive paths to `COMMON_PATHS` / `DEEP_PATHS` in `mubin_vulnfinder.py`
-- Add SQL error signatures to `SQL_ERROR_SIGNATURES`
-- Adjust rate-limit observation count in `check_login_forms()` (`attempts = 6`)
-- Tweak report look in `build_html_report()` (CSS variables at the top)
+Every scan asks for **authorization confirmation** before running.
 
 ---
 
-## Legal / responsible use
+## 📁 Project Structure
 
-Use **MUBIN BRO Vulnerability Finder** only on systems you own or have explicit
-written permission to test. Automated checks are a starting point — manually
-validate every finding before reporting it.
+```
+Vulnerable-finder/
+├── mubin_vulnfinder.py    # Main scanner
+├── run.sh                 # Launcher script
+├── reports/               # Generated HTML + JSON reports
+└── README.md
+```
 
-**Dev by MUBIN BRO**
+---
+
+## 📄 Reports
+
+Reports are saved as:
+
+```
+reports/mubin_report_<host>_<YYYYMMDD_HHMMSS>.html
+reports/mubin_report_<host>_<YYYYMMDD_HHMMSS>.json
+```
+
+Open the **HTML** file in any browser for the premium dark-themed report view with severity badges, evidence blocks and recommended fixes.
+
+---
+
+## 🔍 What "Quick" vs "Deep" means
+
+**Quick (passive):**
+- Security headers, server fingerprint, cookies, TLS, mixed content, forms, sensitive paths, directory listing, CORS
+
+**Deep (quick + safe active):**
+- Everything in Quick, plus:
+  - SQL error signature probes on query parameters
+  - Reflected XSS probes (`<mbx9>`)
+  - Open redirect probes via common redirect parameters
+  - Bounded login form probes (quote input + 6 light rate-limit attempts — **no brute force**)
+
+---
+
+## 🛡️ Severity Levels
+
+| Level | Meaning |
+|---|---|
+| 🔴 **HIGH** | Serious exposure — fix immediately |
+| 🟠 **MEDIUM** | Notable weakness — fix soon |
+| 🟡 **LOW** | Minor issue / hardening opportunity |
+| 🔵 **INFO** | Observation, no direct risk |
+
+---
+
+## ⚠️ Legal & Ethical Notice
+
+This tool is built for **authorized security testing only**.
+
+- Only scan systems you **own** or have **explicit written permission** to test.
+- All checks are **non-destructive** — no data is deleted, changed, or exfiltrated.
+- Automated results are a **starting point**. Always validate findings manually.
+- The author (**MUBIN BRO**) is **not responsible** for misuse or damage caused by this tool.
+
+---
+
+## 🧑‍💻 Author
+
+**MUBIN BRO**
+
+- GitHub: [@mubin-bro](https://github.com/mubin-bro)
+
+---
+
+## 📜 License
+
+Provided as-is for educational and authorized security testing purposes.
+
+---
+
+<p align="center">
+  <strong>MUBIN BRO — Vulnerability Finder v1.0</strong><br>
+  <em>Dev by MUBIN BRO · Test responsibly · Validate findings manually.</em>
+</p>
